@@ -1,0 +1,67 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: logpod-processor-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: logpod-processor-v2
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: java.util.LinkedHashMap
+      max-poll-records: 50
+
+  elasticsearch:
+    uris: http://localhost:9200
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/logpod_reports
+
+  quartz:
+    job-store-type: memory
+
+  # Async task executor for @Async methods (used by SSE broadcasting)
+  task:
+    execution:
+      pool:
+        core-size: 4
+        max-size: 16
+        queue-capacity: 500
+      thread-name-prefix: logpod-async-
+
+logging:
+  level:
+    root: WARN
+    com.logpod.processor: INFO
+    org.springframework.kafka: WARN
+    co.elastic.clients: WARN
+
+# LogPod configuration
+logpod:
+  ai:
+    # Set your Anthropic API key here or via env var ANTHROPIC_API_KEY
+    anthropic-api-key: ${ANTHROPIC_API_KEY:your-anthropic-api-key-here}
+    model: claude-sonnet-4-20250514
+    max-tokens: 2000
+
+  kubernetes:
+    # Set to true only when running inside a K8s cluster
+    in-cluster: false
+    # Path to local kubeconfig (used when in-cluster=false)
+    kubeconfig: ${user.home}/.kube/config
+
+  anomaly:
+    # Error spike: alert when errors exceed this rate (per minute) per service
+    error-rate-threshold: 10
+    # Latency spike: threshold in ms extracted from log metadata
+    latency-threshold-ms: 500
